@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// enum Role {
+//   USER
+//   ADMIN
+// }
+
+model User {
+  id  String @id @default(cuid())
+  sub String @unique // Keycloak userId (sub in JWT)
+
+  // optional cached info from Keycloak
+  email String? @unique
+  name  String?
+
+  // optional local app logic
+  // roles Role[]
+  // refreshTokens RefreshToken[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  // RefreshToken RefreshToken[]
+  // Role      Role[]
+}
+
+// separate keycloak roles
+// model Role {
+//   id     String @id @default(cuid())
+//   name   String
+//   userId String
+//   user   User   @relation(fields: [userId], references: [id])
+// }
+
+//  rely on keycloack
+// model RefreshToken {
+//   id          String   @id @default(cuid())
+//   hashedToken String
+//   userId      String
+//   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+//   createdAt   DateTime @default(now())
+//   expiresAt   DateTime
+//   revoked     Boolean  @default(false)
+
+//   @@index([userId])
+// }
