@@ -12,7 +12,11 @@ export default function Dashboard() {
   console.log(session,"session token ")
     const [error, setError] = useState(null);
   const router = useRouter();
-
+useEffect(() => {
+    if (session?.error === "RefreshAccessTokenError") {
+      signOut();
+    }
+  }, [session]);
     const fetchProfile = async () => {
         // Reset state before making a new request
         setProfileData(null);

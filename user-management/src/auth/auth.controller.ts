@@ -1,7 +1,6 @@
-
 import { Controller, Get, UseGuards, Req } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { PrismaService } from '../prisma/prisma.service'
+import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('auth')
 export class AuthController {
@@ -9,34 +8,48 @@ export class AuthController {
 
   @Get('profile')
   @UseGuards(AuthGuard('jwt'))
-    async getProfile(@Req() req) {
-    // Extract keycloakId and email from req.user
-    const keycloakId = req.user.sub; // Adjust this if your JWT uses a different field
+  async getProfile(@Req() req) {
+    const keycloakId = req.user.sub;
     const email = req.user.email;
     const name = req.user.name;
-
+    const rolesFromToken = req.user.resource_access['eman_98']?.roles || [];
+    // Map the role strings to Prisma `connect` objects
+    const rolesToConnect = rolesFromToken.map((roleName) => ({
+      name: roleName,
+    }));
     const user = await this.prisma.user.upsert({
-      where: { email: email }, // Use a unique field from your Prisma schema
-      update: { email: email }, // Update email in case it changed
-      create: {
-       sub: keycloakId,
-        email: email,
-        name,
+      where: { sub: keycloakId }, // Check for a user with this specific Keycloak ID
+      update: {
+        email: email, // Update email in case it changed
+        name: name,
+        roles: {
+          set: [], // Clear existing roles
+          connect: rolesToConnect, // Connect the new roles
+        },
       },
+      create: {
+        sub: keycloakId,
+        email: email,
+        name: name,
+        roles: {
+          connect: rolesToConnect,
+        },
+      },
+      include: { roles: true }, // Include roles in the returned object
     });
 
     console.log('User from database:', user);
 
     return {
       message: 'Protected route works 🎉',
-      user: req.user, // The Keycloak token data
-      dbUser: user,   // The user data from your database
+      keycloakUser: req.user, // The Keycloak token data
+      dbUser: user, // The user data from your database
     };
-  // console.log('req.user:', req.user) // ✅ check backend logs
-  //    return {
-  //     message: 'Protected route works 🎉',
-  //     user: req.user,
-  //   }; // comes from Keycloak JWT
+    // console.log('req.user:', req.user) // ✅ check backend logs
+    //    return {
+    //     message: 'Protected route works 🎉',
+    //     user: req.user,
+    //   }; // comes from Keycloak JWT
   }
 }
 
@@ -77,4 +90,3 @@ export class AuthController {
 //     return { ok: true, user: req.user };
 //   }
 // }
-
