@@ -1,5 +1,9 @@
 /* eslint-disable prettier/prettier */
 export enum Role {
-  USER = 'USER',
-  ADMIN = 'ADMIN',
+  user= 'user',
+ admin= 'admin',
+ supervisor='supervisor',
+ technician= "technician"
+
+
 }

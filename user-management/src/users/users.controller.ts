@@ -1,11 +1,10 @@
 
-import { Controller, Get, Post, Body, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Req, UseGuards ,Query,} from '@nestjs/common';
  import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard';
 import { UsersService } from './users.service';
-//  import { Roles } from '../common/decorators/roles/roles.decorator';
+ import { Roles } from '../common/decorators/roles/roles.decorator';
  import { RolesGuard } from '../common/guards/roles/roles.guard';
-
- import { Roles as KeycloakRoles } from 'nest-keycloak-connect';
+import { Role } from '../common/enums/enum.role'
 
 @Controller('users')
 export class UsersController {
@@ -20,13 +19,30 @@ const user = await this.users.upsertFromJwt(req.user);
 return { me: user, tokenUser: req.user };
 }
 
+// list users
+ @UseGuards(JwtAuthGuard, RolesGuard)
+ @Roles(Role.admin)
+ @Get()
+   async findAll(@Query('page') page = '1', @Query('limit') limit = '10') {
+    const pageNumber = parseInt(page, 10);
+    const pageSize = parseInt(limit, 10);
+
+    return this.users.findAll({ page: pageNumber, limit: pageSize });
+   }
 
 // 2) Example of role-protected action (Keycloak role must be in JWT)
 @UseGuards(JwtAuthGuard, RolesGuard)
+ @Roles(Role.admin,Role.supervisor)
 @Post('create')
-async createDummy(@Req() req: any, @Body() dto: any) {
+async createUser(@Body() dto: any) {
 // your feature logic goes here
-return { createdBy: req.user.sub, payload: dto };
+   const newUser = await this.users.create( dto );
+     return {
+    message: 'User created successfully',
+    user: newUser,
+  };
+
+
 }
 }
 
